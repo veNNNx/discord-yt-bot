@@ -3,7 +3,7 @@ import logging
 import os
 from random import shuffle
 from urllib.parse import urlparse
-
+import time
 import discord
 from attrs import define, field
 from discord import VoiceClient, VoiceProtocol
@@ -355,8 +355,32 @@ class MusicService:
                     self.logger.debug(f"Using cached file: {file_path}")
                     return file_path, title
 
-                self.logger.info(f"Downloading {title} ...")
-                ydl.download([url])
+                max_attempts = 5
+                for attempt in range(1, max_attempts + 1):
+                    self.logger.info(
+                        "Download attempt %d/%d: %s",
+                        attempt,
+                        max_attempts,
+                        title,
+                    )
+                    try:
+                        ydl.download([url])
+                        if not os.path.exists(file_path):
+                            raise FileNotFoundError(
+                                f"File not found after download: {file_path}"
+                            )
+                        return file_path, title
+                    except Exception as error:
+                        if attempt == max_attempts:
+                            raise
+                        self.logger.info(
+                            "Download attempt %d/%d failed for %s: %s; retrying in 1s",
+                            attempt,
+                            max_attempts,
+                            title,
+                            error,
+                        )
+                        time.sleep(1)
 
                 if not os.path.exists(file_path):
                     raise FileNotFoundError(
@@ -403,6 +427,7 @@ class MusicService:
                 file_path, before_options="-nostdin", options="-vn"
             )
             voice_client.play(source, after=_after_playing)
+            self.logger.info("Playing: %s", title)
             await self.refresh_panel()
             error = await finished
             if error:
