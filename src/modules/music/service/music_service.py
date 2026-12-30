@@ -342,7 +342,7 @@ class MusicService:
             "no_warnings": True,
             "noplaylist": True,
             "outtmpl": os.path.join(self._downloads_dir, "%(title)s.%(ext)s"),
-            "extractor_args": {"youtube": {"player_client": ["android"]}},
+            # "extractor_args": {"youtube": {"player_client": ["android"]}},
         }
 
         try:
